@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
     },
     plugins: [
-react(),
+      react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),
@@ -40,9 +40,15 @@ react(),
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
-      // Tool files are separate from application source and must not trigger preview updates.
+      proxy: {
+        '/api': {
+          target: `http://127.0.0.1:${process.env.API_PORT || '4000'}`,
+          changeOrigin: true,
+        },
+      },
+      // Tool files and SQLite data are separate from application source and must not trigger preview updates.
       watch: {
-        ignored: ['**/.figma/**'],
+        ignored: ['**/.figma/**', '**/server/data/**'],
       },
     },
     preview: {
@@ -658,7 +664,7 @@ function figmaLinkedPackageSourcemaps(): Plugin {
         const mapFile = path.resolve(path.dirname(file), url)
         return { map: JSON.parse(fs.readFileSync(mapFile, 'utf8')), mapDir: path.dirname(mapFile) }
       }
-    } catch {}
+    } catch { }
     // Without a usable input map, map every line to itself.
     const mappings = code.split('\n').map((_, i) => (i ? 'AACA' : 'AAAA'))
     const map = { version: 3, sources: [file], sourcesContent: [code], names: [], mappings: mappings.join(';') }
@@ -712,7 +718,7 @@ function figmaPublicDirSync(): Plugin {
               seenFiles.add(full)
             }
           }
-        } catch {}
+        } catch { }
       }
       seedExisting(resolvedPublicDir)
 
@@ -767,7 +773,7 @@ function figmaPublicDirSync(): Plugin {
             }
             await sync
           }
-        } catch {}
+        } catch { }
         next()
       })
     },
